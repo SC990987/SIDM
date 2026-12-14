@@ -1,0 +1,365 @@
+% The isolation ratio of the validation regions: why it depends on the egamma-type lepton jet's
+% displacement and on m_LJLJ in 2mu2e, and why 4mu differs. Every number is a macro \nm{key} and every
+% table and figure a file written by the notebooks of this study:
+%   ../01_safety_and_data.ipynb  fragments/numbers_safety.tex, tab_safety.tex
+%   ../02_isolation_ratio.ipynb  fragments/numbers_data.tex, tab_ratios, tab_lj1, tab_strata, tab_mass;
+%                                figures/set_ratios, lj1_categories, strata_2mu2e, channels, mass_*, iso0_shares
+%   ../03_simulation.ipynb       fragments/numbers_sim.tex, tab_sim_ee, tab_sim_mm
+%
+% Build: run the three notebooks, then pdflatex iso_ratio.tex (twice). A missing number shows as ??key.
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{default}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{frametitle}{size=\large}
+\setbeamertemplate{itemize items}[circle]
+
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+
+\definecolor{codebg}{HTML}{F2F2F2}
+\definecolor{accent}{HTML}{1F4E79}
+\setbeamercolor{takeaway}{bg=accent!9,fg=black}
+\newcommand{\takeaway}[1]{\par\vspace{0.25em}%
+  \begin{beamercolorbox}[rounded=true,sep=0.34em,wd=\textwidth]{takeaway}\footnotesize #1%
+  \end{beamercolorbox}}
+\newcommand{\code}[1]{{\small\colorbox{codebg}{\texttt{#1}}}}
+\newcommand{\mljlj}{\texorpdfstring{\ensuremath{m_{LJLJ}}}{m(LJ,LJ)}}
+\newcommand{\dphi}{\ensuremath{|\Delta\phi|}}
+\newcommand{\pt}{\ensuremath{p_{T}}}
+\newcommand{\mumu}{\texorpdfstring{$4\mu$}{4mu}}
+\newcommand{\emu}{\texorpdfstring{$2\mu2e$}{2mu2e}}
+\newcommand{\figcap}[1]{\par\vspace{1pt}{\scriptsize\color{black!70}#1\par}}
+% the numbers of the notebooks
+\newcommand{\nm}[1]{\ifcsname nm@#1\endcsname\csname nm@#1\endcsname\else\textbf{??#1}\fi}
+\input{fragments/numbers_safety.tex}
+\input{fragments/numbers_data.tex}
+\input{fragments/numbers_sim.tex}
+\graphicspath{{figures/}}
+
+\title{\textbf{The isolation ratio of the validation regions: its dependence on displacement and
+\mljlj{} in \emu, and the comparison with \mumu}}
+\subtitle{Back-up for the choice of the ABCD planes}
+\author{SIDM analysis}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+  \begin{center}\small
+    \code{sidm/studies/iso\_ratio} \quad branch \code{isoRatioStudy}\\[3pt]
+    \textbf{blinded: signal-plane region A at $\mljlj \geq 150$ GeV never read}
+  \end{center}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Motivation}
+  \begin{itemize}\small\setlength{\itemsep}{0.6em}
+    \item At the last update, the isolation-displacement plane, which \mumu{} uses because it puts
+          events in regions C and D, was tested in \emu. The isolation ratio there (isolated over
+          non-isolated muon-type lepton jets, LJs) was $\nm{ee-pd-sig-or}$ times larger when the
+          egamma-type LJ is displaced (PD) than when both LJs are prompt (PP), and it fell with
+          \mljlj{} in PP and PD. \emu{} therefore kept the isolation-\dphi{} plane.
+    \item In \mumu, no set differed from PP beyond its errors. One can ask why the two channels
+          differ, and whether the \mumu{} plane hides a correlation that its smaller samples cannot
+          show.
+    \item This study slices the same data regions along the other axes of the same histograms to
+          answer three questions:
+          \begin{enumerate}\setlength{\itemsep}{0.2em}
+            \item Why does the \emu{} ratio depend on the displacement of the egamma-type LJ?
+            \item Why does \mumu{} not show the same?
+            \item Why does the ratio fall with \mljlj{} in PP and PD?
+          \end{enumerate}
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Inputs, and what was read in data}
+  \begin{itemize}\small\setlength{\itemsep}{0.5em}
+    \item The histograms \code{abcd6d\_2mu2e} and \code{abcd6d\_4mu} hold the isolation and the
+          displacement variable of both LJs, \dphi{} and \mljlj. They come from the systematics
+          study's campaigns: data \code{systematics\_data\_v2}, signal \code{systematics\_v5} and
+          simulated background \code{systematics\_v3}.
+    \item The working points are those of the limits. In \emu, an LJ is isolated below 0.3, the
+          signal side is $\dphi \geq 2.6$ and the control side $\dphi < 2.4$; a displaced muon-type LJ
+          has at most two pixel hits, and a displaced egamma-type LJ at least one missing inner hit.
+          In \mumu, the \dphi{} boundary is 2.0 and a displaced LJ has at most three pixel hits.
+          The isolation ratio is that of LJ0: the muon-type LJ in \emu, the leading LJ in \mumu.
+    \item Read in data, as in the earlier tests: regions A--D of PP, PD and DP at
+          $150 \leq \mljlj < 400$ GeV and of the signal plane (DD) below 150 GeV, and regions B--D of
+          the signal plane above 150 GeV. Before the data were opened, each of the
+          \nm{safety-boxes} regions was judged safe in simulation at the finest binning read here,
+          with the worst case over the 96 signal points; the largest signal is
+          \nm{safety-largest-s} events (\nm{safety-largest-where}). Region A of the signal plane at
+          $\mljlj \geq 150$ GeV was not read.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The isolation ratio of each set}
+  \centering
+  \includegraphics[width=0.84\textwidth]{set_ratios.pdf}
+  \figcap{Data. Filled: signal side of \dphi{} (A/B); open: control side (C/D); dashed: A/B of PP;
+  68\% intervals. DD: the signal plane below and above 150 GeV; below, it is the closure region of
+  the earlier tests.}
+  \takeaway{Ratio to PP's on the signal side, as at the last update. \emu: PD
+  $\nm{ee-pd-sig-or}$ (Fisher $p = \nm{ee-pd-sig-p}$), DP $\nm{ee-dp-sig-or}$, DD below 150 GeV
+  $\nm{ee-ddlow-sig-or}$. \mumu: PD $\nm{mm-pd-sig-or}$ ($p = \nm{mm-pd-sig-p}$), DP
+  $\nm{mm-dp-sig-or}$, DD below 150 GeV $\nm{mm-ddlow-sig-or}$.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Content of the displaced egamma-type lepton jets}
+  \begin{itemize}\small\setlength{\itemsep}{0.6em}
+    \item The displacement variable of the egamma-type LJ is the smallest number of missing inner
+          hits among its electrons, where a photon counts as 999. An LJ without an electron
+          therefore falls in the last bin, together with LJs whose electrons all miss four hits or
+          more.
+    \item In PD, \nm{ee-cat3-share}\% of the events (\nm{ee-cat3-n} in regions A--D) fall in the
+          last bin. On the signal side the count falls from \nm{ee-per-hit-12} events per
+          missing-hit value at one or two missing hits to \nm{ee-per-hit-3} at three, so the last bin
+          holds almost only photon-only LJs. In the simulated PD the last bin holds
+          \nm{sim-ee-pd-photon-share}\% of the events.
+    \item The prompt egamma-type LJs of PP all hold an electron with no missing inner hit. The
+          PP/PD split of \emu{} therefore separates two kinds of egamma-type LJ: those with such an
+          electron, and those with photons only.
+    \item In \mumu, the displacement variable is the pixel-hit count of the muons of LJ1, and
+          \nm{mm-pd-3hit-share}\% of the displaced LJ1s of PD have three pixel hits, one fewer than
+          the prompt ones need.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The isolation ratio against the displacement variable of LJ1}
+  \centering
+  \includegraphics[width=0.84\textwidth]{lj1_categories.pdf}
+  \figcap{Data. Left: \emu, by the missing inner hits of the egamma-type LJ (0 is PP, the other bins
+  are PD). Right: \mumu, by the pixel hits of LJ1 (4 or more is PP). Filled: A/B; open: C/D;
+  dashed: A/B of PP; $n$: events in A--D.}
+  \takeaway{\emu: compared with an electron with no missing hit (PP, ratio $\nm{ee-cat0-ab}$), the
+  ratio is $\nm{ee-cat1-ab-or}$ times larger next to an electron with one or two missing hits and
+  $\nm{ee-cat3-ab-or}$ times larger next to a photon-only LJ. \mumu: no category differs from PP by
+  more than \nm{mm-cat-max-z}$\sigma$.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{PD over PP in bins of the other variables}
+  \centering
+  \includegraphics[width=0.84\textwidth]{strata_2mu2e.pdf}
+  \figcap{\emu, data, signal side (\dphi: both sides). PD's isolation ratio over PP's in bins of
+  \mljlj, of the egamma-type LJ's isolation, of \dphi{} and of the muon-type LJ's pixel hits; common
+  ratio: Mantel-Haenszel; band: all PD over all PP.}
+  \takeaway{In every bin PD's ratio is \nm{ee-strata-min} to \nm{ee-strata-max} times PP's, and
+  the common ratios are $\nm{ee-mh-mass}$ (\mljlj), $\nm{ee-mh-iso1}$ (egamma-type LJ isolation),
+  $\nm{ee-mh-dphi}$ (\dphi) and $\nm{ee-mh-disp0}$ (pixel hits): none of these variables explains
+  the PD ratio. In PD the egamma-type LJ is itself more often isolated: below 0.25 in
+  \nm{ee-pd-iso1-low}\% of the events, against \nm{ee-pp-iso1-low}\% in PP.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Comparison of the two channels}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{channels.pdf}
+      \figcap{Data, signal side: each set's isolation ratio over PP's.}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{itemize}\footnotesize\setlength{\itemsep}{0.45em}
+        \item DP, the muon-type (\emu) or leading (\mumu) LJ displaced: both channels at PP's
+              ratio, $\nm{ee-dp-sig-or}$ and $\nm{mm-dp-sig-or}$.
+        \item PD, the other LJ displaced: \emu{} $\nm{ee-pd-sig-or}$; \mumu{} $\nm{mm-pd-sig-or}$,
+              \nm{mm-pd-z-one}$\sigma$ above one and \nm{mm-pd-z-ee}$\sigma$ below \emu. Had the
+              \mumu{} ratio been \nm{ee-pd-factor-sig} times PP's, the exact test would have given
+              $p < 0.05$ in \nm{mm-pd-power}\% of toys (\nm{mm-pd-power-con}\% for
+              \nm{ee-pd-factor-con}, the factor of the \emu{} control side).
+        \item DD below 150 GeV, both LJs displaced as in region A: \emu{} $\nm{ee-ddlow-sig-or}$,
+              \mumu{} $\nm{mm-ddlow-sig-or}$; the two differ by \nm{ddlow-z}$\sigma$. Against PP's
+              lowest \mljlj{} bin alone: $\nm{ee-ddlow-or-pp150}$ and $\nm{mm-ddlow-or-pp150}$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \takeaway{The \mumu{} PD test alone has limited power. In the closure region, displaced like
+  region A, \mumu{} does not show the \emu{} correlation.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The displacement variables of the two channels}
+  \begin{itemize}\small\setlength{\itemsep}{0.5em}
+    \item In \emu{} the PP/PD split changes the kind of egamma-type LJ: an electron with no missing
+          inner hit in PP, photons only in \nm{ee-cat3-share}\% of PD. In \mumu{} it is a pixel-hit
+          count of muons (\nm{mm-pd-3hit-share}\% of the displaced LJ1s have three hits), so the kind
+          of LJ stays the same. A muon-type LJ's own displacement leaves the ratio unchanged in both
+          channels (DP).
+    \item A possible explanation of the \emu{} correlation is the flavour of the event. In
+          heavy-flavour pairs, semileptonic b and c decays give a non-isolated muon pair in one jet
+          and an electron with no missing hit in the other, which fills PP with non-isolated
+          muon-type LJs. Photon-only LJs ($\pi^0$s in light-flavour jets, or photons) come more often
+          with processes in which the muon pair is isolated.
+    \item The data agree with this picture: the ratio rises from electrons with no missing hit to
+          those with one or two (typical of conversions) and to photon-only LJs, and in PD the
+          egamma-type LJ is itself more often isolated. The control side of the signal plane above
+          150 GeV does not follow it ($\nm{ee-ddhigh-con-or}$ of PP,
+          \nm{ee-ddhigh-con-over-pd-z}$\sigma$ below PD's control side).
+    \item Neither the jet flavour nor the content of the egamma-type LJ is in these histograms, and
+          the simulation cannot test a factor of two (next slide).
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The simulated background in the validation regions}
+  \centering
+  {\scriptsize\setlength{\tabcolsep}{4pt}\input{fragments/tab_sim_ee.tex}}
+  \figcap{\emu, simulated background, signal side: expected events, effective events, and the share
+  of each process in \%.}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
+    \item In simulation, PD is mostly QCD multijet (\nm{sim-ee-pd-B-qcd}\% of B), and PP holds more
+          $t\bar{t}$ (\nm{sim-ee-pp-B-ttbar}\% of B, against \nm{sim-ee-pd-B-ttbar}\% in PD), whose W
+          decays give electrons with no missing hit.
+    \item The simulated ratios are about half the data's: A/B is $\nm{sim-ee-pp-sig}$ in PP and
+          $\nm{sim-ee-pd-sig}$ in PD, from \nm{sim-ee-pp-sig-neff} and \nm{sim-ee-pd-sig-neff}
+          effective events in A and B. PD over PP is $\nm{sim-ee-pdpp-sig}$, so the simulation cannot
+          test a factor of two. There are no $\gamma$+jets or V$\gamma$ samples.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The isolation ratio against \mljlj{} in \emu}
+  \centering
+  \includegraphics[width=0.84\textwidth]{mass_ee.pdf}
+  \figcap{\emu, data. Filled: A/B; open: C/D; 68\% intervals.}
+  \takeaway{On the signal side the ratio falls in PP (\nm{ee-pp-sig-mass0} to
+  \nm{ee-pp-sig-mass2}; trend $p = \nm{ee-pp-sig-mass-trend-p}$) and in PD (\nm{ee-pd-sig-mass0}
+  to \nm{ee-pd-sig-mass2}; $p = \nm{ee-pd-sig-mass-trend-p}$). It does not fall on the control side
+  (PP $p = \nm{ee-pp-con-mass-trend-p}$, PD $p = \nm{ee-pd-con-mass-trend-p}$), in DP, or in \mumu{}
+  (backup). PD over PP is \nm{ee-pdpp-sig-mass0}, \nm{ee-pdpp-sig-mass1} and \nm{ee-pdpp-sig-mass2}
+  in the three bins, so the fall is separate from the PD ratio.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Isolation of the muon-type lepton jet against \mljlj}
+  \centering
+  \includegraphics[width=0.8\textwidth]{iso0_shares.pdf}
+  \figcap{\emu, data, signal side: the share of each bin of the muon-type LJ's isolation (isolated
+  below 0.3) in each \mljlj{} bin.}
+  \takeaway{The fall comes from the least isolated muon-type LJs (isolation 0.5 or more), whose
+  share grows from \nm{ee-pp-iso0hi-mass0}\% to \nm{ee-pp-iso0hi-mass2}\% in PP and from
+  \nm{ee-pd-iso0hi-mass0}\% to \nm{ee-pd-iso0hi-mass2}\% in PD. From the first to the last \mljlj{}
+  bin, the ratio also falls within each bin of the egamma-type LJ's isolation (PP:
+  \nm{ee-pp-iso1a-first} to \nm{ee-pp-iso1a-last}, \nm{ee-pp-iso1b-first} to
+  \nm{ee-pp-iso1b-last}, \nm{ee-pp-iso1c-first} to \nm{ee-pp-iso1c-last}) and next to photon-only
+  LJs (PD: \nm{ee-pd-photon-first} to \nm{ee-pd-photon-last}). The histograms have no LJ \pt{}
+  axis, so they cannot tell a dependence on the LJ \pt, which grows with \mljlj, from one on
+  \mljlj.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Proposed simulation campaign}
+  \begin{itemize}\small\setlength{\itemsep}{0.55em}
+    \item One new histogram in \code{hists.py}, with the axes of \code{abcd6d} (coarser where
+          needed) and four more:
+          \begin{enumerate}\setlength{\itemsep}{0.15em}
+            \item the content of the egamma-type LJ: photons only, electrons only, or both;
+            \item the b-tagging score of the AK4 jet matched to each LJ, the jet that enters the
+                  isolation;
+            \item the \pt{} of both LJs;
+            \item in simulation, the hadron flavour of those jets.
+          \end{enumerate}
+    \item Axis 1 tests whether the PD ratio belongs to the photon-only LJs, axes 2 and 4 the flavour
+          explanation, and axis 3 whether the fall follows the LJ \pt{} or \mljlj.
+    \item A campaign over simulation needs no approval and shows whether the jet flavour separates
+          PP from PD there. The same histogram in data, for the validation regions only, would be a
+          new data campaign that needs the group's approval; it should add every axis at once.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Summary}
+  \begin{enumerate}\small\setlength{\itemsep}{0.55em}
+    \item In \emu, the displaced egamma-type LJs are almost all photon-only LJs
+          (\nm{ee-cat3-share}\% of PD), so PP and PD differ in the kind of egamma-type LJ. The
+          muon-type LJ is more often isolated next to a photon-only LJ ($\times\nm{ee-cat3-ab-or}$)
+          or an electron with missing hits ($\times\nm{ee-cat1-ab-or}$) than next to an electron
+          with none, by \nm{ee-strata-min} to \nm{ee-strata-max} in every bin of the other
+          variables. A heavy-flavour origin of PP's non-isolated muon pairs would explain it;
+          testing it needs the jet flavour.
+    \item In \mumu, the displacement is a pixel-hit count of muons on both legs, so the split does not
+          change the kind of LJ, and a muon-type LJ's own displacement leaves the ratio unchanged in
+          both channels (DP). The \mumu{} PD test has \nm{mm-pd-power}\% power for an \emu-sized
+          factor and measures $\nm{mm-pd-sig-or}$; in the closure region \mumu{}
+          ($\nm{mm-ddlow-sig-or}$) is \nm{ddlow-z}$\sigma$ below \emu{} ($\nm{ee-ddlow-sig-or}$).
+    \item The fall with \mljlj{} is on the signal side of \dphi{} only, in PP and PD alike, and comes
+          from a growing share of the least isolated muon-type LJs. These histograms cannot tell
+          whether it follows \mljlj{} or the LJ \pt.
+    \item \emu{} keeps the isolation-\dphi{} plane; the 20\% per-bin uncertainty of its binned
+          estimate covered its validation regions at the last update.
+  \end{enumerate}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}
+  \centering\Large Backup
+\end{frame}
+
+\begin{frame}{Safety of the regions read}
+  \centering
+  {\scriptsize\setlength{\tabcolsep}{4pt}\input{fragments/tab_safety.tex}}
+  \figcap{Worst case over the 96 signal points of the limit grid at their model cross sections, at
+  the finest binning read; the largest signal $S$ of each set's regions with its $S/(S+B)$ and
+  Asimov $Z$, counting and binned. A region is safe if it expects under one signal event, or if
+  $S/(S+B) < 5\%$ and $Z < 1$; the regions safe only through $S < 1$ are also judged together.}
+\end{frame}
+
+\begin{frame}{The isolation ratios in numbers}
+  \centering
+  \resizebox{\textwidth}{!}{\scriptsize\setlength{\tabcolsep}{3.5pt}\input{fragments/tab_ratios.tex}}
+  \figcap{Data. Ratio errors: $r\sqrt{1/n_\mathrm{iso} + 1/n_\mathrm{non}}$; ratios to PP with the
+  error of their log; Fisher: the exact test of the set's $2\times2$ table against PP's. DD is
+  compared with PP at $150 \leq \mljlj < 400$ GeV.}
+\end{frame}
+
+\begin{frame}{The categories of LJ1's displacement variable in numbers}
+  \centering
+  \resizebox{\textwidth}{!}{\scriptsize\setlength{\tabcolsep}{3.5pt}\input{fragments/tab_lj1.tex}}
+  \figcap{Data. Events: regions A--D; \% of PD: the share of PD's events in the category; / PP:
+  the category's ratio over PP's on the same side of \dphi.}
+\end{frame}
+
+\begin{frame}{PD over PP in bins of the other variables, in numbers}
+  \centering
+  \resizebox{\textwidth}{!}{\scriptsize\setlength{\tabcolsep}{3pt}\input{fragments/tab_strata.tex}}
+  \figcap{Data, signal side (\dphi: both sides). Common ratio: Mantel-Haenszel with the
+  Robins-Breslow-Greenland error; CMH $p$: the Cochran-Mantel-Haenszel test of a common ratio of
+  one.}
+\end{frame}
+
+\begin{frame}{The isolation ratio per \mljlj{} bin, in numbers}
+  \centering
+  {\scriptsize\setlength{\tabcolsep}{3.5pt}\input{fragments/tab_mass.tex}}
+  \figcap{Data. Trend: the Cochran-Armitage test of a linear trend of the isolated fraction; flat:
+  the test of one isolated fraction in the three bins, with binomial toys.}
+\end{frame}
+
+\begin{frame}{The isolation ratio against \mljlj{} in \mumu}
+  \centering
+  \includegraphics[width=0.84\textwidth]{mass_mm.pdf}
+  \figcap{\mumu, data. Filled: A/B; open: C/D; 68\% intervals. Trend $p$ on the signal side: PP
+  \nm{mm-pp-sig-mass-trend-p}, PD \nm{mm-pd-sig-mass-trend-p}, DP \nm{mm-dp-sig-mass-trend-p}.}
+\end{frame}
+
+\begin{frame}{The simulated background in \mumu}
+  \centering
+  {\scriptsize\setlength{\tabcolsep}{3.5pt}\input{fragments/tab_sim_mm.tex}}
+  \figcap{\mumu, simulated background, signal side: expected events, effective events, and the
+  share of each process in \%. The simulated A/B is $\nm{sim-mm-pp-sig}$ in PP and
+  $\nm{sim-mm-pd-sig}$ in PD.}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,13 @@
+# LaTeX build products, and what the notebooks write (run them before building the deck)
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.pdf
+figures/
+fragments/
+# the Mattermost post that goes with the deck
+mattermost.md
