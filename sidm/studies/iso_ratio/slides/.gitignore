@@ -9,5 +9,5 @@
 *.pdf
 figures/
 fragments/
-# the Mattermost post that goes with the deck
-mattermost.md
+# the Mattermost posts that go with the decks
+mattermost*.md

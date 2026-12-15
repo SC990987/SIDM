@@ -1285,6 +1285,20 @@ abcd_limits_data: &abcd_limits_data
   - "abcd6d_2mu2e"
   - "abcd6d_4mu"
 
+# The isolation-ratio study (sidm/studies/iso_ratio): the regions of abcd6d with the
+# photon-only egamma-type lepton jets in a bin of their own, and, one per histogram, the
+# generator origin of LJ1, the origin and mass of LJ0, the b-tagging and hadron flavour of the
+# jet matched to LJ0, and the pT of both lepton jets. The generator axes are -1 in data.
+iso_ratio: &iso_ratio
+  - "iso_ratio_lj1_origin_2mu2e"
+  - "iso_ratio_lj1_origin_4mu"
+  - "iso_ratio_lj0_origin_2mu2e"
+  - "iso_ratio_lj0_origin_4mu"
+  - "iso_ratio_btag_2mu2e"
+  - "iso_ratio_btag_4mu"
+  - "iso_ratio_pt_2mu2e"
+  - "iso_ratio_pt_4mu"
+
 # The number of good primary vertices alone, for the pileup check in data in the
 # Z -> mumu control region (sidm/studies/systematics, notebook 01).
 pv_npvs_good: &pv_npvs_good

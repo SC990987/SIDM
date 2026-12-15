@@ -1,0 +1,317 @@
+% The isolation ratio of the 2mu2e validation regions: the update that followed the review of the
+% first deck (iso_ratio.tex) on 2026-12-14. It compares the study with the October split of PD, names
+% the sources of the muon pair of a muon-type lepton jet, and shows the simulation campaign
+% iso_ratio_v1. Every number is a macro \nm{key} and every table and figure a file written by the
+% notebooks of this study:
+%   ../02_isolation_ratio.ipynb  fragments/numbers_data.tex, tab_october
+%   ../03_simulation.ipynb       fragments/numbers_sim.tex, tab_sim_ee
+%   ../04_campaign.ipynb         fragments/numbers_campaign.tex, tab_camp_lj1; figures/camp_lj0_*
+%
+% Build: run the notebooks, then pdflatex iso_ratio_update.tex (twice). A missing number shows as
+% ??key.
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{default}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{frametitle}{size=\large}
+\setbeamertemplate{itemize items}[circle]
+
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+
+\definecolor{codebg}{HTML}{F2F2F2}
+\definecolor{accent}{HTML}{1F4E79}
+\setbeamercolor{takeaway}{bg=accent!9,fg=black}
+\newcommand{\takeaway}[1]{\par\vspace{0.25em}%
+  \begin{beamercolorbox}[rounded=true,sep=0.34em,wd=\textwidth]{takeaway}\footnotesize #1%
+  \end{beamercolorbox}}
+\newcommand{\code}[1]{{\small\colorbox{codebg}{\texttt{#1}}}}
+\newcommand{\mljlj}{\texorpdfstring{\ensuremath{m_{LJLJ}}}{m(LJ,LJ)}}
+\newcommand{\dphi}{\ensuremath{|\Delta\phi|}}
+\newcommand{\pt}{\ensuremath{p_{T}}}
+\newcommand{\mumu}{\texorpdfstring{$4\mu$}{4mu}}
+\newcommand{\emu}{\texorpdfstring{$2\mu2e$}{2mu2e}}
+\newcommand{\figcap}[1]{\par\vspace{1pt}{\scriptsize\color{black!70}#1\par}}
+% the numbers of the notebooks
+\newcommand{\nm}[1]{\ifcsname nm@#1\endcsname\csname nm@#1\endcsname\else\textbf{??#1}\fi}
+\input{fragments/numbers_data.tex}
+\input{fragments/numbers_sim.tex}
+\input{fragments/numbers_campaign.tex}
+\graphicspath{{figures/}}
+
+\title{\textbf{The isolation ratio of the \emu{}\texorpdfstring{\\}{ } validation regions: update}}
+\subtitle{The October split of PD, the sources of the muon pair, and the simulation campaign}
+\author{SIDM analysis}
+\date{December 15, 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+  \begin{center}\small
+    \code{sidm/studies/iso\_ratio} \quad branch \code{isoRatioStudy}\\[3pt]
+    \textbf{blinded: signal-plane region A at $\mljlj \geq 150$ GeV never read}
+  \end{center}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Since the last update}
+  \begin{itemize}\small\setlength{\itemsep}{0.35em}
+    \item At the last update, the isolation ratio of the muon-type lepton jet (LJ) in \emu{} was
+          $\nm{ee-pd-sig-or}$ times larger when the egamma-type LJ is displaced (PD) than when both
+          LJs are prompt (PP). In PD, \nm{ee-cat3-share}\% of the events fall in the last bin of the
+          egamma-type LJ's missing inner hits (four or more, or no electron), and the ratio rises
+          from an electron with no missing hit (PP) to one with one or two
+          ($\times\nm{ee-cat1-ab-or}$) and to the last bin ($\times\nm{ee-cat3-ab-or}$). A
+          heavy-flavour origin of PP's non-isolated muon pairs was proposed, to be tested in a
+          simulation campaign.
+    \item Three points were raised on it:
+          \begin{enumerate}\setlength{\itemsep}{0.05em}
+            \item the October study of the ABCD transfer factors had measured the photon-only share
+                  of PD in data;
+            \item a muon-type LJ needs two muons, so the source of a non-isolated pair should be
+                  named;
+            \item a V$\gamma$ sample would test the other half of the picture, an isolated muon
+                  pair next to a real photon.
+          \end{enumerate}
+    \item This update compares the two studies like for like, names the sources of the muon pair,
+          and shows the results of the simulation campaign. The data are the regions read at the
+          last update.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The content of the displaced egamma-type lepton jets in data}
+  \begin{itemize}\small\setlength{\itemsep}{0.7em}
+    \item The displacement variable of the egamma-type LJ is the smallest number of missing inner
+          hits among its electrons, where a photon counts as 999. The last bin therefore holds the
+          LJs without an electron together with those whose electrons all miss four hits or more.
+    \item The October study of the ABCD transfer factors used histograms that keep the photon-only
+          LJs in a bin of their own. In its PD, at $\mljlj \geq 150$ GeV, \nm{oct-photon-share}\% of
+          the data events had a photon-only LJ (\nm{oct-photon-share-min}--\nm{oct-photon-share-max}\%
+          per region) and \nm{oct-electron-share}\% an electron with missing hits.
+    \item The last bin holds \nm{ee-cat3-share}\% of PD in this study, so it holds almost only
+          photon-only LJs. The PP/PD split of \emu{} therefore separates egamma-type LJs with an
+          electron with no missing hit from photon-only LJs. In simulation, \nm{camp-ee-g-share}\% of
+          PD has a photon-only LJ.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Comparison with the October split of PD}
+  \centering
+  {\scriptsize\setlength{\tabcolsep}{5pt}\input{fragments/tab_october.tex}}
+  \figcap{\emu, data. The muon-type LJ's isolation ratio next to a prompt electron (PP), and the
+  ratio next to each class of displaced egamma-type LJ over PP's, in bins of the egamma-type LJ's
+  isolation. This study: signal side, the working point of the limits; its regions hold egamma-type
+  LJs isolated below 0.5 only. October: isolated below 0.25, non-isolated at 0.5 or more,
+  $\dphi \geq 2.0$, $\mljlj \geq 150$ GeV; its two electron classes (1 and 2--9 missing hits) give
+  the range shown, and its last class holds the photon-only LJs only.}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
+    \item Where the two studies overlap, next to an isolated egamma-type LJ, they agree: an electron
+          with missing hits raises the ratio by $\nm{ee-cat1-ab-or-iso1lo}$ here and
+          \nm{oct-ab-e-or} in October, a photon-only LJ by $\nm{ee-cat3-ab-or-iso1lo}$ and
+          \nm{oct-ab-g-or}.
+    \item In both, the factors shrink as the egamma-type LJ becomes less isolated. The electron
+          classes reach PP's ratio ($\times\nm{oct-cd-e-or}$) only next to egamma-type LJs with an
+          isolation of 0.5 or more, which the regions of the limits do not hold. Over the whole
+          range below 0.5, the class with one or two missing hits gives
+          $\times\nm{ee-cat1-ab-or}$, the factor shown at the last update.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Where the muon pair of a muon-type lepton jet comes from}
+  \begin{itemize}\small\setlength{\itemsep}{0.45em}
+    \item A muon-type LJ holds at least two muons. A semileptonic b or c decay gives one muon, so a
+          non-isolated pair needs one of:
+          \begin{enumerate}\setlength{\itemsep}{0.1em}
+            \item a b $\to$ c cascade with both decays semileptonic (b $\to$ c$\mu\nu$, then
+                  c $\to$ s$\mu\nu$): an opposite-sign pair inside one b jet;
+            \item a gluon splitting to b$\bar{\text{b}}$ or c$\bar{\text{c}}$ inside one jet, with a
+                  semileptonic decay of each hadron;
+            \item a meson decaying to two muons inside a jet: J/$\psi$ from b-hadron decays in b
+                  jets; $\eta$, $\rho$, $\omega$ and $\phi$ in light-flavour jets;
+            \item pions or kaons that decay in flight or reach the muon system, without a
+                  generated muon.
+          \end{enumerate}
+    \item An isolated pair needs a $\gamma^*$ or Z with no jet around it: Drell-Yan, or a low-mass
+          $\gamma^*$ recoiling against a photon (V$\gamma$), which also gives a photon-only LJ.
+    \item If PP's non-isolated pairs come from b decays (1--3), then in PP's region B more than in
+          PD's, the jet matched to the muon-type LJ (the jet of its isolation) is b-tagged with
+          hadron flavour 5, and the muons come from heavy-flavour decays. A meson shows as a peak in
+          the mass of the muon-type LJ, with the flavour of its jet. The other b of the pair gives
+          PP's electron with no missing hit.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The simulation campaign}
+  \begin{itemize}\small\setlength{\itemsep}{0.4em}
+    \item The campaign proposed at the last update fills four new histograms. Each has the regions
+          of the earlier histograms, with the photon-only egamma-type LJs in a bin of their own, and
+          one more axis:
+          \begin{enumerate}\setlength{\itemsep}{0em}
+            \item the origin of LJ1, from the generator match of its leading electron or photon
+                  (\emu) or its two leading muons (\mumu);
+            \item the origin of LJ0's two leading muons, and LJ0's mass around the $\eta$, the
+                  $\rho$ and $\omega$, the $\phi$ and the J/$\psi$;
+            \item the DeepJet b score of the jet matched to LJ0 at the loose, medium and tight
+                  working points, and the jet's hadron flavour;
+            \item the \pt{} of both LJs.
+          \end{enumerate}
+    \item The origin is NanoAOD's generator match (genPartFlav): prompt, from a b or c hadron
+          decay, from a light hadron or unknown, or unmatched (for a photon, also not prompt). A muon
+          pair takes the origin its two muons share, or is mixed.
+    \item It ran over the \nm{camp-n-background} samples of simulated background used at the last
+          update, with their corrections, and over the signal points, so that a version in data can
+          be judged safe at this binning. Its regions hold the same simulated events as before
+          (backup).
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The egamma-type lepton jet in simulation}
+  \centering
+  {\scriptsize\setlength{\tabcolsep}{4pt}\input{fragments/tab_camp_lj1.tex}}
+  \figcap{\emu, simulated background, $150 \leq \mljlj < 400$ GeV. Per class of the egamma-type LJ
+  (its fewest missing inner hits): the share of PD's events in regions A--D, the effective events,
+  the origin of its leading electron or photon in \% (unmatched: for a photon, also not prompt),
+  and the isolation ratio of the muon-type LJ on the signal side.}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{0.2em}
+    \item As in data, PD holds almost only photon-only LJs: \nm{camp-ee-g-share}\% of its events
+          (data: \nm{ee-cat3-share}\% in the last bin; October: \nm{oct-photon-share}\%).
+    \item Half of the photon-only LJs hold a prompt photon, radiated in multijet events since the
+          simulation has no $\gamma$+jets or V$\gamma$, and half an unmatched or non-prompt photon,
+          as from $\pi^0$ decays. The electrons with one or two missing hits are mostly conversions
+          of prompt photons. PP's electron is unmatched in \nm{camp-ee-pp-fake}\% of the events,
+          comes from a b or c decay in \nm{camp-ee-pp-hf}\% and is prompt in
+          \nm{camp-ee-pp-lepton}\%.
+    \item The ratio is $\nm{camp-ee-g-ab}$ next to a photon-only LJ ($\nm{camp-ee-g-ab-photon}$
+          next to a prompt photon, $\nm{camp-ee-g-ab-fake}$ next to the others) and
+          $\nm{camp-ee-pp-ab}$ in PP. With \nm{camp-ee-pp-A-neff} to \nm{camp-ee-pp-B-neff}
+          effective events in A and B, the simulation cannot test a factor of two.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The muon-type lepton jet in simulation}
+  \centering
+  \includegraphics[width=0.9\textwidth]{camp_lj0_ee.pdf}
+  \figcap{\emu, simulated background, signal side, $150 \leq \mljlj < 400$ GeV. In regions A and B
+  of PP and PD: the origin of LJ0's two leading PF muons (b or c decay: both muons; mixed: two
+  different origins), the DeepJet b score of the jet matched to LJ0 (the jet of its isolation) at
+  the 2018 working points, and that jet's hadron flavour.}
+  \takeaway{The non-isolated muon-type LJs are b jets: both muons come from b or c decays in
+  \nm{camp-ee-pp-B-hf}\% (PP) and \nm{camp-ee-pd-B-hf}\% (PD) of region B, and the jet has hadron
+  flavour b in \nm{camp-ee-pp-B-flavb}\% and \nm{camp-ee-pd-B-flavb}\% and passes the medium
+  working point in \nm{camp-ee-pp-B-btagm}\% and \nm{camp-ee-pd-B-btagm}\%. The isolated ones are
+  more often prompt or from light hadrons.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{The flavour picture in simulation}
+  \begin{itemize}\small\setlength{\itemsep}{0.55em}
+    \item The source of the non-isolated pair: in PP's region B, LJ0's mass lies between the $\phi$
+          and the J/$\psi$ (1.15 to 2.8 GeV) in \nm{camp-ee-pp-B-between}\% of the events and in
+          the J/$\psi$ window in \nm{camp-ee-pp-B-jpsi}\%. The pairs are therefore mostly a
+          b $\to$ c cascade or two heavy-flavour hadrons in one jet, the first two sources named
+          earlier, and rarely a resonance.
+    \item The ratio depends on the flavour of the jet: on the signal side it is
+          $\nm{camp-ee-pp-ab-b}$ (PP) and $\nm{camp-ee-pd-ab-b}$ (PD) in b jets, against
+          $\nm{camp-ee-pp-ab-light}$ and $\nm{camp-ee-pd-ab-light}$ in light-flavour jets. Within b
+          jets PP and PD agree, and PD's region B holds fewer b jets (\nm{camp-ee-pd-B-flavb}\%
+          against \nm{camp-ee-pp-B-flavb}\%), which raises its ratio: the direction of the data.
+    \item Two limits: PP's electron comes from a b or c decay in only \nm{camp-ee-pp-hf}\% of the
+          events, where the picture has it come from the other b; and the simulated PD ratio,
+          $\times\nm{sim-ee-pdpp-sig}$ PP's, cannot say how much of the data's factor of two the
+          flavour explains.
+    \item The b score exists in data. The campaign in data would therefore measure how often the
+          jets of PP's and PD's regions A and B are b-tagged, where the factor is seen.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Next steps}
+  \begin{itemize}\small\setlength{\itemsep}{0.7em}
+    \item \textbf{The campaign in data.} The same four histograms in data, for the regions read at
+          the last update, would give the content of PD at the working point of the limits, how
+          often the jets of PP's and PD's regions A and B are b-tagged, and the ratio in bins of the
+          LJ \pt{} within the \mljlj{} bins. The simulation is too sparse for the last of these (at
+          most \nm{camp-ee-pt-max-neff} effective events in region A of a bin), and the origin and
+          the hadron flavour exist only in simulation. Before the data are read, the regions would
+          be judged again in simulation at the binning of the new axes. This needs the group's
+          approval.
+    \item \textbf{A V$\gamma$ sample.} The background simulation has no V$\gamma$ or $\gamma$+jets
+          sample, so it lacks a hard photon recoiling against a low-mass $\gamma^*\to\mu\mu$, which
+          would put an isolated muon pair next to a photon-only LJ.
+          \code{ZGToLLG\_01J\_5f\_lowMLL\_lowGPt} would add it. Its AODSIM is on tape (78.8 million
+          events, 28 TB, and an extension of 80.7 million, 29 TB) and would need a recall and the
+          LLP MiniAOD and NanoAOD steps, a decision for the group.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Summary}
+  \begin{enumerate}\small\setlength{\itemsep}{0.2em}
+    \item The October split measured \nm{oct-photon-share}\% photon-only LJs in PD, and the
+          simulation gives \nm{camp-ee-g-share}\%. Where the two studies overlap, next to isolated
+          egamma-type LJs, their factors agree ($\times\nm{ee-cat1-ab-or-iso1lo}$ and
+          \nm{oct-ab-e-or} for electrons with missing hits, $\times\nm{ee-cat3-ab-or-iso1lo}$ and
+          \nm{oct-ab-g-or} for photon-only LJs). October's electrons reach PP's ratio only next to
+          egamma-type LJs with an isolation of 0.5 or more, outside the regions of the limits.
+    \item In simulation, the non-isolated muon-type LJs are b jets with both muons from b or c
+          decays, mostly from a b $\to$ c cascade or two heavy-flavour hadrons in one jet and rarely
+          from a resonance.
+    \item In simulation, the ratio is lower in b jets than in light-flavour jets, and PD holds fewer
+          b jets than PP. This is the direction the data show, but the simulation cannot test the
+          size (PD over PP $\nm{sim-ee-pdpp-sig}$), and PP's electron comes from a b or c decay in
+          only \nm{camp-ee-pp-hf}\% of the events.
+    \item Half of the simulated photon-only LJs hold a prompt photon radiated in multijet events.
+          The simulation has no V$\gamma$ sample, and the one that would add it is on tape.
+    \item The campaign in data would measure the content of PD at the working point of the limits,
+          the b-tagging of the jets of PP and PD, and the dependence on the LJ \pt. It needs the
+          group's approval.
+  \end{enumerate}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}
+  \centering\Large Backup
+\end{frame}
+
+\begin{frame}{The simulated background in the validation regions}
+  \centering
+  {\scriptsize\setlength{\tabcolsep}{4pt}\input{fragments/tab_sim_ee.tex}}
+  \figcap{\emu, simulated background, signal side: expected events, effective events, and the share
+  of each process in \%.}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
+    \item In simulation, PD is mostly QCD multijet (\nm{sim-ee-pd-B-qcd}\% of B), and PP holds more
+          $t\bar{t}$ (\nm{sim-ee-pp-B-ttbar}\% of B, against \nm{sim-ee-pd-B-ttbar}\% in PD), whose W
+          decays give electrons with no missing hit.
+    \item The simulated ratios are about half the data's: A/B is $\nm{sim-ee-pp-sig}$ in PP and
+          $\nm{sim-ee-pd-sig}$ in PD, from \nm{sim-ee-pp-sig-neff} and \nm{sim-ee-pd-sig-neff}
+          effective events in A and B. PD over PP is $\nm{sim-ee-pdpp-sig}$, so the simulation cannot
+          test a factor of two.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The leading lepton jet of \mumu{} in simulation}
+  \centering
+  \includegraphics[width=0.96\textwidth]{camp_lj0_mm.pdf}
+  \figcap{\mumu, simulated background, signal side, $150 \leq \mljlj < 400$ GeV, as for \emu.}
+  \takeaway{As in \emu, the non-isolated leading LJs are b jets (\nm{camp-mm-pp-B-flavb}\% in PP,
+  \nm{camp-mm-pd-B-flavb}\% in PD) whose muons come from b or c decays, here mostly with LJ0's mass
+  in the J/$\psi$ window (\nm{camp-mm-pp-B-jpsi}\% and \nm{camp-mm-pd-B-jpsi}\%), but from
+  \nm{camp-mm-pp-B-neff} and \nm{camp-mm-pd-B-neff} effective events. Many \mumu{} LJs hold fewer
+  than two PF muons (\nm{camp-mm-pd-A-dsa}\% of PD's isolated LJ0s, \nm{camp-mm-lj1-pd-noinfo}\% of
+  PD's displaced LJ1s); these histograms do not give their origin.}
+\end{frame}
+
+\end{document}

@@ -1365,6 +1365,29 @@ def lj_lost_hits(lj):
     egamma-type LJ "displaced" cut; photons carry 999, which lands in the overflow"""
     return ak.min(lj.egamma.lostHits, axis=-1)
 
+def abcd_axes(final_state, iso_scale=1.0, iso0_edges=ABCD_ISO_EDGES, iso1_edges=ABCD_ISO_EDGES,
+              disp1_edges=ABCD_HITS_EDGES, mass_edges=ABCD_MASS_EDGES):
+    """The six axes of abcd6d_hist that split the regions (the two isolations, the two
+    displacements, |dphi| and m_LJLJ), with the edges given, which must hold the cuts of every
+    working point to be read"""
+    disp1, disp1_label = ((lj_lost_hits, "LJ1 missing inner hits") if final_state == "2mu2e"
+                          else (lj_pixel_hits, "LJ1 pixel hits"))
+    return [
+        h.Axis(hist.axis.Variable(iso0_edges, name="iso0", label="LJ0 isolation"),
+               lambda objs, mask: abcd_ljs(objs, mask)[:, 0].isolation * iso_scale),
+        h.Axis(hist.axis.Variable(iso1_edges, name="iso1", label="LJ1 isolation"),
+               lambda objs, mask: abcd_ljs(objs, mask)[:, 1].isolation * iso_scale),
+        h.Axis(hist.axis.Variable(ABCD_HITS_EDGES, name="disp0", label="LJ0 pixel hits"),
+               lambda objs, mask: lj_pixel_hits(abcd_ljs(objs, mask)[:, 0])),
+        h.Axis(hist.axis.Variable(disp1_edges, name="disp1", label=disp1_label),
+               lambda objs, mask: disp1(abcd_ljs(objs, mask)[:, 1])),
+        h.Axis(hist.axis.Variable(ABCD_DPHI_EDGES, name="abs_dphi", label=r"$|\Delta\phi|$ (LJ0, LJ1)"),
+               lambda objs, mask: abs(delta_phi(objs["candidate_ljs"][mask, 1].phi,
+                                                objs["candidate_ljs"][mask, 0].phi))),
+        h.Axis(hist.axis.Variable(mass_edges, name="ljlj_mass", label=r"$m_{LJLJ}$ (GeV)"),
+               lambda objs, mask: objs["candidate_ljs"][mask].sum().mass),
+    ]
+
 def abcd6d_hist(final_state, iso_scale=1.0):
     """The 6D ABCD histogram of the 2mu2e or 4mu events
 
@@ -1372,23 +1395,134 @@ def abcd6d_hist(final_state, iso_scale=1.0):
     signal yield (sidm/studies/systematics, 02_jet_energy.ipynb), since the isolation is
     proportional to the energy of the matched jet.
     """
-    disp1, disp1_label = ((lj_lost_hits, "LJ1 missing inner hits") if final_state == "2mu2e"
-                          else (lj_pixel_hits, "LJ1 pixel hits"))
-    return h.Histogram([
-        h.Axis(hist.axis.Variable(ABCD_ISO_EDGES, name="iso0", label="LJ0 isolation"),
-               lambda objs, mask: abcd_ljs(objs, mask)[:, 0].isolation * iso_scale),
-        h.Axis(hist.axis.Variable(ABCD_ISO_EDGES, name="iso1", label="LJ1 isolation"),
-               lambda objs, mask: abcd_ljs(objs, mask)[:, 1].isolation * iso_scale),
-        h.Axis(hist.axis.Variable(ABCD_HITS_EDGES, name="disp0", label="LJ0 pixel hits"),
-               lambda objs, mask: lj_pixel_hits(abcd_ljs(objs, mask)[:, 0])),
-        h.Axis(hist.axis.Variable(ABCD_HITS_EDGES, name="disp1", label=disp1_label),
-               lambda objs, mask: disp1(abcd_ljs(objs, mask)[:, 1])),
-        h.Axis(hist.axis.Variable(ABCD_DPHI_EDGES, name="abs_dphi", label=r"$|\Delta\phi|$ (LJ0, LJ1)"),
-               lambda objs, mask: abs(delta_phi(objs["candidate_ljs"][mask, 1].phi,
-                                                objs["candidate_ljs"][mask, 0].phi))),
-        h.Axis(hist.axis.Variable(ABCD_MASS_EDGES, name="ljlj_mass", label=r"$m_{LJLJ}$ (GeV)"),
-               lambda objs, mask: objs["candidate_ljs"][mask].sum().mass),
-    ], evt_mask=evt_cut_defs[final_state])
+    return h.Histogram(abcd_axes(final_state, iso_scale), evt_mask=evt_cut_defs[final_state])
+
+# Inputs of the isolation-ratio study (sidm/studies/iso_ratio, README): the region axes of
+# abcd6d_hist, with LJ1's displacement axis keeping the photon-only egamma-type lepton jets
+# (999 missing hits) in a bin of their own, and per histogram one question more: where the
+# lepton jets come from in simulation, the b-tagging and hadron flavour of the jet matched to
+# LJ0 (the jet of its isolation), and the pT of the lepton jets. The edges are coarser than
+# abcd6d's where the question allows, and keep the cuts of both working points. The generator
+# axes hold -1 where there is no generator information (data, a lepton jet without two PF muons
+# or without an electron or photon, LJ0 without a matched jet).
+ISO_RATIO_EDGES = {"iso0_edges": [0, 0.25, 0.3, 0.5], "iso1_edges": [0, 0.25, 0.5],
+                   "disp1_edges": [-0.5, 0.5, 2.5, 3.5, 998.5, 999.5],
+                   "mass_edges": [0, 150, 200, 300, 400]}
+ISO_RATIO_COARSE_EDGES = {"iso0_edges": [0, 0.3, 0.5], "iso1_edges": [0, 0.5],
+                          "disp1_edges": [-0.5, 0.5, 3.5, 998.5, 999.5],
+                          "mass_edges": [0, 150, 200, 300, 400]}
+# the 2018 UL DeepJet working points, loose, medium and tight (BTV deepJet_wp_values, the btag
+# entry of sidm/configs/corrections.yaml)
+DEEPJET_2018_EDGES = [0, 0.049, 0.2783, 0.71, 1]
+HADRON_FLAVOUR_EDGES = [-0.5, 0.5, 4.5, 5.5]
+ISO_RATIO_LJ0_PT_EDGES = [0, 50, 75, 100, 150, 250]
+ISO_RATIO_LJ1_PT_EDGES = [0, 75, 150]
+# LJ0 mass windows around the muon-pair resonances: eta, rho and omega, phi, J/psi
+ISO_RATIO_LJ0_MASS_EDGES = [0, 0.45, 0.65, 0.9, 1.15, 2.8, 3.4, 20]
+# the generator origin of a lepton jet (lepton_origin)
+LJ_ORIGINS = {"unmatched or not prompt": 0, "prompt lepton": 1, "prompt photon": 2,
+              "heavy-flavour decay": 3, "light or unknown": 4, "mixed": 5}
+LJ_ORIGIN_EDGES = [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5]
+
+def lepton_origin(gen_part_flav, photon):
+    """LJ_ORIGINS category of each lepton or photon from its NanoAOD genPartFlav
+
+    For muons and electrons, 1 (prompt) and 15 (from a prompt tau) are prompt leptons, 22 (an
+    electron from a prompt photon) a prompt photon, 4 and 5 heavy-flavour decays, 3 light or
+    unknown; for photons, 1 is a prompt photon and 11 a prompt electron. 0 (unmatched, and for
+    photons also not prompt) stays 0; a negative value (no generator information) gives -1.
+    """
+    flav = np.asarray(gen_part_flav)
+    photon = np.asarray(photon, dtype=bool)
+    origin = np.zeros(len(flav), dtype=np.int64)
+    for code, category in ((1, 1), (15, 1), (22, 2), (4, 3), (5, 3), (3, 4)):
+        origin[~photon & (flav == code)] = category
+    for code, category in ((1, 2), (11, 1)):
+        origin[photon & (flav == code)] = category
+    origin[flav < 0] = -1
+    return origin
+
+def muon_pair_origin(lj):
+    """LJ_ORIGINS category of the two leading PF muons of a lepton jet per event: their common
+    category, 0 when either is unmatched, 5 (mixed) when they differ, and -1 with fewer than two
+    PF muons or without generator information"""
+    muons = lj.pfMuons
+    if "genPartFlav" not in muons.fields:
+        return ak.Array(np.full(len(lj), -1))
+    muons = muons[ak.argsort(muons.pt, axis=-1, ascending=False)]
+    flav = ak.fill_none(ak.pad_none(muons.genPartFlav, 2, axis=-1, clip=True), -1)
+    not_photon = np.zeros(len(lj), dtype=bool)
+    first = lepton_origin(ak.to_numpy(flav[:, 0]), not_photon)
+    second = lepton_origin(ak.to_numpy(flav[:, 1]), not_photon)
+    origin = np.where(first == second, first, LJ_ORIGINS["mixed"])
+    origin[(first == 0) | (second == 0)] = 0
+    origin[(first < 0) | (second < 0)] = -1
+    return ak.Array(origin)
+
+def egamma_origin(lj):
+    """LJ_ORIGINS category of the highest-pT electron or photon of a lepton jet per event; -1
+    without one or without generator information"""
+    egamma = lj.egamma
+    if "genPartFlav" not in egamma.fields:
+        return ak.Array(np.full(len(lj), -1))
+    lead = ak.firsts(egamma[ak.argmax(egamma.pt, axis=-1, keepdims=True)])
+    flav = ak.to_numpy(ak.fill_none(lead.genPartFlav, -1))
+    photon = ak.to_numpy(ak.fill_none(lead.lostHits == 999, False))
+    return ak.Array(lepton_origin(flav, photon))
+
+def lj0_matched_jet_field(field):
+    """Fill function of a field of the jet matched to LJ0, the jet of its isolation: -1 without
+    a matched jet, or where the field does not exist (hadronFlavour in data)"""
+    def fill(objs, mask):
+        jet = abcd_ljs(objs, mask)[:, 0].matched_jet
+        if field not in jet.fields:
+            return ak.Array(np.full(len(jet), -1))
+        return ak.fill_none(jet[field], -1)
+    return fill
+
+def iso_ratio_hist(final_state, extra_axes, edges=None):
+    """A histogram of the isolation-ratio study: the region axes (abcd_axes) with the study's
+    edges (ISO_RATIO_COARSE_EDGES unless given), then extra_axes"""
+    axes = abcd_axes(final_state, **(edges or ISO_RATIO_COARSE_EDGES))
+    return h.Histogram(axes + extra_axes, evt_mask=evt_cut_defs[final_state])
+
+def iso_ratio_lj1_origin_hist(final_state):
+    """Isolation-ratio study: the regions, finely binned, and the origin of LJ1 (its leading
+    electron or photon in 2mu2e, its two leading muons in 4mu)"""
+    origin = egamma_origin if final_state == "2mu2e" else muon_pair_origin
+    return iso_ratio_hist(final_state, [
+        h.Axis(hist.axis.Variable(LJ_ORIGIN_EDGES, name="lj1_origin", label="LJ1 origin"),
+               lambda objs, mask: origin(abcd_ljs(objs, mask)[:, 1])),
+    ], ISO_RATIO_EDGES)
+
+def iso_ratio_lj0_origin_hist(final_state):
+    """Isolation-ratio study: the regions in two m_LJLJ bins, the origin of LJ0's two leading
+    muons and LJ0's mass"""
+    return iso_ratio_hist(final_state, [
+        h.Axis(hist.axis.Variable(LJ_ORIGIN_EDGES, name="lj0_origin", label="LJ0 muon origin"),
+               lambda objs, mask: muon_pair_origin(abcd_ljs(objs, mask)[:, 0])),
+        h.Axis(hist.axis.Variable(ISO_RATIO_LJ0_MASS_EDGES, name="lj0_mass", label="LJ0 mass (GeV)"),
+               lambda objs, mask: abcd_ljs(objs, mask)[:, 0].mass),
+    ], ISO_RATIO_COARSE_EDGES | {"mass_edges": [0, 150, 400]})
+
+def iso_ratio_btag_hist(final_state):
+    """Isolation-ratio study: the regions, and the DeepJet b score and the hadron flavour of the
+    jet matched to LJ0"""
+    return iso_ratio_hist(final_state, [
+        h.Axis(hist.axis.Variable(DEEPJET_2018_EDGES, name="lj0_btag", label="LJ0 jet DeepJet b score"),
+               lj0_matched_jet_field("btagDeepFlavB")),
+        h.Axis(hist.axis.Variable(HADRON_FLAVOUR_EDGES, name="lj0_flavour", label="LJ0 jet hadron flavour"),
+               lj0_matched_jet_field("hadronFlavour")),
+    ])
+
+def iso_ratio_pt_hist(final_state):
+    """Isolation-ratio study: the regions and the pT of both lepton jets"""
+    return iso_ratio_hist(final_state, [
+        h.Axis(hist.axis.Variable(ISO_RATIO_LJ0_PT_EDGES, name="lj0_pt", label=r"LJ0 $p_T$ (GeV)"),
+               lambda objs, mask: abcd_ljs(objs, mask)[:, 0].pt),
+        h.Axis(hist.axis.Variable(ISO_RATIO_LJ1_PT_EDGES, name="lj1_pt", label=r"LJ1 $p_T$ (GeV)"),
+               lambda objs, mask: abcd_ljs(objs, mask)[:, 1].pt),
+    ])
 
 # muon mass (GeV) used to build the four-vectors of muon-LJ constituents, which mix PF and DSA
 # muons and therefore do not carry a consistent mass field
@@ -7763,6 +7897,17 @@ hist_defs = {
     "abcd6d_4mu": abcd6d_hist("4mu"),
     "abcd6d_2mu2e_iso_up": abcd6d_hist("2mu2e", iso_scale=1.10),
     "abcd6d_4mu_iso_up": abcd6d_hist("4mu", iso_scale=1.10),
+
+    # the isolation-ratio study (sidm/studies/iso_ratio): the regions of abcd6d with the
+    # photon-only egamma-type LJs in a bin of their own, and one question more each
+    "iso_ratio_lj1_origin_2mu2e": iso_ratio_lj1_origin_hist("2mu2e"),
+    "iso_ratio_lj1_origin_4mu": iso_ratio_lj1_origin_hist("4mu"),
+    "iso_ratio_lj0_origin_2mu2e": iso_ratio_lj0_origin_hist("2mu2e"),
+    "iso_ratio_lj0_origin_4mu": iso_ratio_lj0_origin_hist("4mu"),
+    "iso_ratio_btag_2mu2e": iso_ratio_btag_hist("2mu2e"),
+    "iso_ratio_btag_4mu": iso_ratio_btag_hist("4mu"),
+    "iso_ratio_pt_2mu2e": iso_ratio_pt_hist("2mu2e"),
+    "iso_ratio_pt_4mu": iso_ratio_pt_hist("4mu"),
 
     # muon-LJ leading mu-mu pair: decay angle in the pair rest frame and its companions
     "mu_lj_mumu_absCosTheta": h.Histogram(

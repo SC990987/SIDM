@@ -184,47 +184,50 @@ def box_index(axes, channel, set_, window, region, simulation=False):
 
 @dataclass
 class Box:
-    """The bins of one region (sumw and sumw2 over the AXES, restricted to the region's bins) and
-    the (lo, hi) of each kept bin per axis"""
+    """The bins of one region (sumw and sumw2 over the axes names, the AXES unless the histogram
+    has more, restricted to the region's bins) and the (lo, hi) of each kept bin per axis"""
 
     sumw: np.ndarray
     sumw2: np.ndarray
     bins: dict
+    names: tuple = AXES
 
     def __add__(self, other):
-        if other.bins != self.bins:
+        if other.bins != self.bins or other.names != self.names:
             raise ValueError("boxes with different bins")
-        return Box(self.sumw + other.sumw, self.sumw2 + other.sumw2, self.bins)
+        return Box(self.sumw + other.sumw, self.sumw2 + other.sumw2, self.bins, self.names)
 
     def project(self, keep=(), **where):
         """(sumw, sumw2) summed over every axis but those of keep (in that order), after
         restricting axes to the bins inside where[axis] = (lo, hi)"""
         w, w2 = self.sumw, self.sumw2
         for name, (lo, hi) in where.items():
-            k = AXES.index(name)
+            k = self.names.index(name)
             take = [i for i, (a, b) in enumerate(self.bins[name]) if a >= lo and b <= hi]
             w, w2 = np.take(w, take, axis=k), np.take(w2, take, axis=k)
-        other = tuple(i for i, name in enumerate(AXES) if name not in keep)
+        other = tuple(i for i, name in enumerate(self.names) if name not in keep)
         w, w2 = w.sum(axis=other), w2.sum(axis=other)
-        kept = [name for name in AXES if name in keep]
+        kept = [name for name in self.names if name in keep]
         order = [kept.index(name) for name in keep]
         return np.transpose(w, order), np.transpose(w2, order)
 
     def to_dict(self):
         """JSON-able form"""
         return {"bins": {a: [list(b) for b in v] for a, v in self.bins.items()},
-                "sumw": self.sumw.tolist(), "sumw2": self.sumw2.tolist()}
+                "sumw": self.sumw.tolist(), "sumw2": self.sumw2.tolist(),
+                "names": list(self.names)}
 
     @classmethod
     def from_dict(cls, d):
-        """Inverse of to_dict"""
+        """Inverse of to_dict (the payloads written before the names were kept hold the AXES)"""
         return cls(np.asarray(d["sumw"], dtype=float), np.asarray(d["sumw2"], dtype=float),
-                   {a: [tuple(b) for b in v] for a, v in d["bins"].items()})
+                   {a: [tuple(b) for b in v] for a, v in d["bins"].items()},
+                   tuple(d.get("names", AXES)))
 
 
 def channel_arrays(h, channel, syst="nominal"):
     """(sumw, sumw2) of one channel (and one weight category, if h has a syst axis) of an abcd6d_*
-    histogram in the flow layout, over the AXES"""
+    or iso_ratio_* histogram in the flow layout, over its other axes, which start with the AXES"""
     value = dt.CAMPAIGNS[CAMPAIGN].channels[channel].selection
     index = []
     for axis in h.axes:
@@ -235,22 +238,25 @@ def channel_arrays(h, channel, syst="nominal"):
         else:
             index.append(slice(None))
     names = [a.name for a in h.axes if a.name not in ("channel", "syst")]
-    if tuple(names) != AXES:
+    if tuple(names[:len(AXES)]) != AXES:
         raise ValueError(f"unexpected axes {names}")
     view = h.view(flow=True)
     return view["value"][tuple(index)], view["variance"][tuple(index)]
 
 
 def extract(h, channel, keys, simulation, syst="nominal"):
-    """{key: Box} of the boxes keys ((set, window, region) of one channel) of one histogram"""
+    """{key: Box} of the boxes keys ((set, window, region) of one channel) of one histogram; the
+    axes after the AXES (those of the iso_ratio_* histograms) are kept whole, flow bins included"""
     sumw, sumw2 = channel_arrays(h, channel, syst)
-    axes = [a for a in h.axes if a.name in AXES]
+    axes = [a for a in h.axes if a.name not in ("channel", "syst")]
+    names = tuple(a.name for a in axes)
     out = {}
     for key in keys:
-        index = box_index(axes, channel, *key, simulation=simulation)
-        grid = np.ix_(*[index[a] for a in AXES])
+        index = box_index(axes[:len(AXES)], channel, *key, simulation=simulation)
+        index.update({a.name: list(range(len(a.edges) + 1)) for a in axes[len(AXES):]})
+        grid = np.ix_(*[index[a] for a in names])
         bins = {a.name: [bin_range(a, i) for i in index[a.name]] for a in axes}
-        out[(channel,) + key] = Box(np.array(sumw[grid]), np.array(sumw2[grid]), bins)
+        out[(channel,) + key] = Box(np.array(sumw[grid]), np.array(sumw2[grid]), bins, names)
     return out
 
 
@@ -544,12 +550,13 @@ def strata(boxes, channel, axis, test="PD", ref="PP"):
     return bins, tables
 
 
-def lj1_categories(boxes, channel, side="signal"):
+def lj1_categories(boxes, channel, side="signal", **where):
     """[(label, set, isolated, non-isolated)] per category of LJ1's displacement variable in the
-    VRs, from prompt to displaced: PP as one category, then PD per bin of disp1"""
+    VRs, from prompt to displaced: PP as one category, then PD per bin of disp1; where restricts
+    other axes as in Box.project"""
     out = [(hit_label(*_span(boxes[(channel, "PP", "VR", "A")].bins["disp1"]), channel), "PP",
-            *[float(x) for x in iso_non(boxes, channel, "PP", "VR", side)])]
-    iso, non = iso_non(boxes, channel, "PD", "VR", side, keep=("disp1",))
+            *[float(x) for x in iso_non(boxes, channel, "PP", "VR", side, **where)])]
+    iso, non = iso_non(boxes, channel, "PD", "VR", side, keep=("disp1",), **where)
     cats = list(zip(boxes[(channel, "PD", "VR", "A")].bins["disp1"], iso, non))
     if channel == "SR_4mu":
         cats = cats[::-1]    # fewer pixel hits is more displaced
@@ -585,6 +592,27 @@ def bin_label(axis, lo, hi):
     return r"$\geq$" + f" {lo:g}" if hi == math.inf else f"{lo:g}–{hi:g}"
 
 
+# The October split of PD by the class of the egamma-type LJ, from Dongyub Lee's inclusive 6D
+# histograms, which keep the photon-only LJs (999 missing hits) in a bin of their own: the study
+# of the ABCD transfer factors, sidm/studies/abcd_transfer on the branch abcd-transfer-demo of
+# github.com/murtaza-safdari/SIDM at 94f2cce (2026-10-16). 2mu2e data, m_LJLJ >= 150 GeV, LJ1
+# isolation below 0.5 for the analysis plane. Copied here so that the deck can cite them.
+OCTOBER_SPLIT = {
+    "source": "sidm/studies/abcd_transfer, branch abcd-transfer-demo of murtaza-safdari/SIDM, "
+              "94f2cce (2026-10-16)",
+    # plane_search.ipynb, section 2 (egm_class_table): events of PD per region, by the class of the
+    # egamma-type LJ: one missing hit, 2 to 9, photon-only (the search plane's working point)
+    "pd_classes": {"A": (81, 55, 1207), "B": (67, 58, 761), "C": (11, 13, 172),
+                   "D": (11, 9, 143)},
+    # transfer_factors.ipynb, section 6.2: the muon-type LJ's ratio (iso0 < 0.25 over iso0 >= 0.5)
+    # at |dphi| >= 2.0 with the muon-type LJ prompt, next to prompt egamma-type LJs (PP), displaced
+    # ones holding an electron, and photon-only ones; A/B among isolated egamma-type LJs (iso1 <
+    # 0.25), C/D among non-isolated ones (iso1 >= 0.5)
+    "ab": {"PP": "0.69", "electron": "1.07--1.19", "photon-only": "1.62"},
+    "cd": {"PP": (1056, 1464), "electron": (84, 119), "photon-only": (399, 312)},
+}
+
+
 # --- simulated background: composition ----------------------------------------------------------
 GROUPS = {"QCD multijet": ("QCD_",), "DY, 10-50 GeV": ("DYJetsToLL_M10to50",),
           "DY, above 50 GeV": ("DYJetsToLL_M50",), "ttbar": ("TTJets",),
@@ -608,6 +636,56 @@ def simulated(background, key, keep=(), **where):
         w, w2 = w + x, w2 + x2
         groups[background_group(sample)] = groups[background_group(sample)] + x
     return w, w2, groups
+
+
+def simulated_ratio(background, channel, set_, window, side="signal", keep=(), **where):
+    """(ratio, sigma, n_eff of the isolated box, n_eff of the non-isolated one) of a set over the
+    simulated background, as notebook 03 computes them: the error from the sums of squared
+    weights. With keep, arrays over the kept axes; nan where a box is empty."""
+    iso, non = ("A", "B") if side == "signal" else ("C", "D")
+    a, a2, _ = simulated(background, (channel, set_, window, iso), keep, **where)
+    b, b2, _ = simulated(background, (channel, set_, window, non), keep, **where)
+    a, a2, b, b2 = (np.asarray(x, dtype=float) for x in (a, a2, b, b2))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        r = np.where((a > 0) & (b > 0), a / b, np.nan)
+        out = (r, r * np.sqrt(a2 / a ** 2 + b2 / b ** 2), np.where(a2 > 0, a ** 2 / a2, 0.0),
+               np.where(b2 > 0, b ** 2 / b2, 0.0))
+    return out if keep else tuple(float(x) for x in out)
+
+
+# --- the study's campaign (iso_ratio_v1, simulation only) -----------------------------------------
+CAMPAIGN_DIR = f"{EOS}/iso_ratio_v1"
+# the iso_ratio_* histograms (sidm/definitions/hists.py) by short name, and the axes each adds
+CAMPAIGN_HISTS = {"lj1_origin": ("lj1_origin",), "lj0_origin": ("lj0_origin", "lj0_mass"),
+                  "btag": ("lj0_btag", "lj0_flavour"), "pt": ("lj0_pt", "lj1_pt")}
+CAMPAIGN_KEYS = tuple((s, w, r) for s in SETS for w in ("VR", "low") for r in REGIONS)
+# the bins of the origin axes (hists.LJ_ORIGINS), -1 (no generator information) in the underflow
+ORIGINS = ("no information", "unmatched or not prompt", "prompt lepton", "prompt photon",
+           "heavy-flavour decay", "light or unknown", "mixed")
+
+
+def read_campaign(directory=CAMPAIGN_DIR, signal=False):
+    """{"background": {name: {sample: {key: Box}}}, "signal": {name: {point: {key: Box}}}} of the
+    iso_ratio_* histograms of the study's campaign, by short name (CAMPAIGN_HISTS): every set and
+    region in the VR window and below 150 GeV, nominal weights, the signal (read only if signal)
+    at the 1 fb reference. The DYJetsToMuMu samples are left out. Stops at a data sample."""
+    out = {kind: {name: {} for name in CAMPAIGN_HISTS} for kind in ("background", "signal")}
+    for url in ss.list_coffea(directory):
+        if not signal and dt.parse_signal_name(os.path.basename(url)[:-len(".coffea")]):
+            continue
+        for sample, sample_out in dt.read_coffea(url).items():
+            if not dt.is_simulation(sample, sample_out):
+                raise BlindingError(f"{url}: {sample} is data")
+            kind = "signal" if dt.parse_signal_name(sample) is not None else "background"
+            if sample in ss.EXCLUDED_BACKGROUNDS or (kind == "signal" and not signal):
+                continue
+            for name in CAMPAIGN_HISTS:
+                boxes = {}
+                for ch in CHANNELS:
+                    boxes.update(extract(sample_out["hists"][f"iso_ratio_{name}_{ch[3:]}"], ch,
+                                         CAMPAIGN_KEYS, True))
+                out[kind][name][sample] = boxes
+    return out
 
 
 # --- numbers and tables for the deck ------------------------------------------------------------
@@ -666,18 +744,22 @@ HIT_TITLES = {"SR_2mu2e": "missing inner hits of the egamma-type LJ",
               "SR_4mu": "pixel hits of the subleading LJ"}
 
 
-def cms(ax, lumi=True, **kwargs):
-    """The CMS label of a data figure; lumi False leaves the luminosity to another panel
-    (lumi_text), where the two labels would overlap on a narrow panel"""
+def cms(ax, lumi=True, data=True, **kwargs):
+    """The CMS label of a data figure, or of a simulation one (data False); lumi False leaves the
+    luminosity (the energy, in simulation) to another panel (lumi_text), where the two labels
+    would overlap on a narrow panel"""
     if not lumi:
         kwargs["rlabel"] = ""
+    if not data:
+        kwargs.setdefault("rlabel", "(13 TeV)")
+        return hep.cms.label(ax=ax, data=False, llabel="Simulation Work in progress", **kwargs)
     return hep.cms.label(ax=ax, data=True, llabel="Work in progress", lumi=LUMI, com=13, **kwargs)
 
 
-def lumi_text(ax):
-    """The luminosity alone, for the panels after the first"""
-    ax.text(1.0, 1.01, f"{LUMI} fb$^{{-1}}$ (13 TeV)", transform=ax.transAxes, ha="right",
-            va="bottom", fontsize=22)
+def lumi_text(ax, data=True):
+    """The luminosity alone (the energy alone, in simulation), for the panels after the first"""
+    text = f"{LUMI} fb$^{{-1}}$ (13 TeV)" if data else "(13 TeV)"
+    ax.text(1.0, 1.01, text, transform=ax.transAxes, ha="right", va="bottom", fontsize=22)
 
 
 def save(fig, name):
@@ -893,4 +975,81 @@ def plot_iso0_shares(boxes, channel="SR_2mu2e", sets=("PP", "PD")):
     cms(axes[0], lumi=False)
     lumi_text(axes[-1])
     fig.tight_layout()
+    return fig
+
+
+# --- figures of the campaign (simulation) --------------------------------------------------------
+# The categories of the composition figures in stacking order, with their colours: Okabe-Ito for
+# the origins and the hadron flavour (categories that colour-blind readers can tell apart), one
+# blue ramp for the b score (an ordered scale), grey where nothing is known
+ORIGIN_COLOURS = ("#bbbbbb", "#e69f00", "#56b4e9", "#009e73", "#d55e00", "#0072b2", "#cc79a7")
+BTAG_LABELS = ("no matched jet", "below loose", "loose", "medium", "tight")
+BTAG_COLOURS = ("#bbbbbb", "#c6dbef", "#6baed6", "#2171b5", "#08306b")
+FLAVOUR_LABELS = ("no matched jet", "light", "c", "b")
+FLAVOUR_COLOURS = ("#bbbbbb", "#0072b2", "#009e73", "#d55e00")
+
+
+def percents(w):
+    """Percent of each bin of w (zeros if w is empty)"""
+    w = np.asarray(w, dtype=float)
+    return 100 * w / w.sum() if w.sum() > 0 else np.zeros_like(w)
+
+
+def n_eff(w, w2):
+    """Effective number of events of a sum of weights, (sum w)^2 / sum w^2"""
+    total2 = float(np.sum(w2))
+    return float(np.sum(w)) ** 2 / total2 if total2 > 0 else 0.0
+
+
+def fold(w, axis):
+    """The flow bins of an extra axis of the campaign as the categories of the figures: the
+    origin axes and the hadron flavour without their overflow, which is empty, and the b score
+    with its overflow (a score of exactly 1) in the tight bin"""
+    w = np.asarray(w, dtype=float)
+    if axis == "lj0_btag":
+        return np.append(w[:-2], w[-2] + w[-1])
+    return w[:-1]
+
+
+def _ink(colour):
+    """Black or white, whichever reads better on the colour"""
+    r, g, b = (int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return "black" if 0.299 * r + 0.587 * g + 0.114 * b > 0.55 else "white"
+
+
+def plot_composition(panels, rows, channel, widths=None):
+    """Figure: one panel per variable, a 100% stacked bar per row. panels: [(title, labels,
+    colours, {row: sumw})]; rows: [(row, label)], drawn top to bottom; widths: the relative panel
+    widths (wider for longer legends). Categories empty in every row are left out, and segments
+    of 10% or more carry their share. Sized to be read at the width of a slide."""
+    plt.style.use(hep.style.CMS)
+    widths = widths or [1.0] * len(panels)
+    fig, axes = plt.subplots(1, len(panels), figsize=(4.9 * sum(widths), 2.6 + 0.95 * len(rows)),
+                             sharey=True, gridspec_kw={"width_ratios": widths})
+    for ax, (title, labels, colours, values) in zip(np.atleast_1d(axes), panels):
+        keep = [k for k in range(len(labels)) if any(values[row][k] > 0 for row, _ in rows)]
+        for k in keep:
+            pct = np.array([percents(values[row])[k] for row, _ in rows])
+            left = np.array([percents(values[row])[:k][[j for j in keep if j < k]].sum()
+                             for row, _ in rows])
+            ax.barh(range(len(rows)), pct, left=left, color=colours[k], height=0.66,
+                    edgecolor="white", lw=2, label=labels[k])
+            for y, (x0, v) in enumerate(zip(left, pct)):
+                if v >= 10:
+                    ax.text(x0 + v / 2, y, f"{v:.0f}", ha="center", va="center", fontsize=19,
+                            color=_ink(colours[k]))
+        ax.set_xlim(0, 100)
+        ax.set_ylim(len(rows) - 0.5, -0.5)
+        ax.set_xticks([0, 25, 50, 75, 100])
+        ax.set_xlabel(f"{title} [%]", fontsize=20)
+        ax.tick_params(axis="x", labelsize=19)
+        ax.tick_params(axis="y", which="both", left=False, right=False)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, fontsize=19,
+                  frameon=False, handlelength=0.9, columnspacing=0.8, handletextpad=0.4)
+    axes = np.atleast_1d(axes)
+    axes[0].set_yticks(range(len(rows)), [label for _, label in rows], fontsize=20)
+    axes[-1].text(1.0, 1.01, f"{LABELS[channel]} (13 TeV)", transform=axes[-1].transAxes,
+                  ha="right", va="bottom", fontsize=22)
+    fig.tight_layout()
+    cms(axes[0], lumi=False, data=False)    # after the layout, which would move its two parts apart
     return fig

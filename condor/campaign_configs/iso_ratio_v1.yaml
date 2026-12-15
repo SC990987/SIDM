@@ -1,0 +1,50 @@
+# The isolation-ratio study (sidm/studies/iso_ratio), simulation only: why the isolation ratio
+# of the 2mu2e validation regions depends on the egamma-type lepton jet's displacement and on
+# m_LJLJ. The histograms of the collection iso_ratio (sidm/definitions/hists.py) hold the regions
+# of abcd6d with the photon-only egamma-type lepton jets in a bin of their own, and, one per
+# histogram, the generator origin of LJ1, the origin and mass of LJ0, the DeepJet b score and
+# hadron flavour of the jet matched to LJ0, and the pT of both lepton jets. Background as in
+# systematics_v3 without the DYJetsToMuMu samples (their events are in DYJetsToLL); signal, so
+# that a later version in data can be judged safe at this binning. Nominal weights with the
+# corrections of systematics_v3. Notebook 04 of the study reads merged_dir.
+#
+# The jobs ran from the branch isoRatioStudy at 0442243 with the iso_ratio histograms of
+# sidm/definitions/hists.py (abcd_axes and the iso_ratio_* histograms) and the collection,
+# committed with this config.
+#
+#     python condor/campaign.py iso_ratio_v1 jobs
+#     python condor/campaign.py iso_ratio_v1 submit   # after packaging the code (condor/README.md, section 8)
+#     python condor/campaign.py iso_ratio_v1 status   # then retry --submit / skipped --submit until done
+#     python condor/campaign.py iso_ratio_v1 merge
+
+name: iso_ratio_v1
+chunk_dir: /store/user/$USER/sidm_condor/IsoRatioChunks_v1
+merged_dir: /store/user/$USER/sidm_coffea_outputs/iso_ratio_v1
+
+channels: [SR_2mu2e, SR_4mu]
+hist_collections: [iso_ratio]
+corrections: [pileup, l1_prefiring, muon_id, electron_reco, photon_pixel_veto]
+hist_mode: weighted
+
+# the samples and files per job of systematics_v3
+job_lists:
+  - job_args: job_args_iso_ratio_v1_2mu2e.txt
+    samples_file: samples_corrections_2mu2e.txt
+    dataset: llpNanoAOD_v2
+    location_cfg: signal_2mu2e_v10.yaml
+    files_per_job: 25
+    replace_xcache: true
+  - job_args: job_args_iso_ratio_v1_4mu.txt
+    samples_file: samples_corrections_4mu.txt
+    dataset: llpNanoAOD_v2
+    location_cfg: signal_4mu_v10.yaml
+    files_per_job: 25
+    replace_xcache: true
+  - job_args: job_args_iso_ratio_v1_background.txt
+    samples_file: samples_iso_ratio_background.txt
+    dataset: skimmed_llpNanoAOD_v2
+    location_cfg: backgrounds.yaml
+    files_per_job: 25
+    files_per_job_map: files_per_job_corrections.yaml
+    census_skip: backgrounds_skimmed.skip.json
+    replace_xcache: true
